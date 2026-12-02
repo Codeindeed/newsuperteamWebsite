@@ -1,9 +1,9 @@
-import airbillsImage from "@/assets/products/airbillspay.png";
-import nectarfiImage from "@/assets/products/nectarfi.png";
-import streamlinkImage from "@/assets/products/streamlink.png";
-import hottakeImage from "@/assets/products/hottake.png";
-import rhivaImage from "@/assets/products/rhiva.png";
-import pajImage from "@/assets/products/paj.png";
+import airbillsImage from "@/assets/products/airbillspay.webp";
+import nectarfiImage from "@/assets/products/nectarfi.webp";
+import streamlinkImage from "@/assets/products/streamlink.webp";
+import hottakeImage from "@/assets/products/hottake.webp";
+import rhivaImage from "@/assets/products/rhiva.webp";
+import pajImage from "@/assets/products/paj.webp";
 
 export interface ProductData {
   id: string;
@@ -16,7 +16,7 @@ export interface ProductData {
   productUrl: string;
 }
 
-export const MOCK_PRODUCTS: ProductData[] = [
+export const PRODUCTS_DATA: ProductData[] = [
   {
     id: "2",
     name: "Airbills",
@@ -78,9 +78,3 @@ export const MOCK_PRODUCTS: ProductData[] = [
     productUrl: "https://paj.cash/",
   },
 ];
-
-export const fetchProducts = async (): Promise<ProductData[]> => {
-  return new Promise((resolve) => {
-    setTimeout(() => resolve(MOCK_PRODUCTS), 1000);
-  });
-};

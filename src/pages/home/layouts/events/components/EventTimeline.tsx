@@ -1,3 +1,4 @@
+import { memo } from "react";
 import EventCard from "./EventCard";
 import { EventData } from "../data";
 import { formatDate, months } from "../utils";
@@ -5,32 +6,14 @@ import { formatDate, months } from "../utils";
 interface EventTimelineProps {
   dates: Date[];
   groupedEvents: Record<string, EventData[]>;
-  loading: boolean;
   todayISO: string;
 }
 
-const EventTimeline = ({
+const EventTimeline = memo(({
   dates,
   groupedEvents,
-  loading,
   todayISO,
 }: EventTimelineProps) => {
-  if (loading) {
-    return (
-      <div className="flex gap-8 overflow-x-auto pb-8 scrollbar-hide">
-        {[1, 2, 3, 4].map((idx) => (
-          <div
-            key={idx}
-            className="w-[320px] flex-shrink-0 flex flex-col gap-6 animate-pulse"
-          >
-            <div className="w-24 h-6 bg-[#1A1A1A] rounded-full ml-8"></div>
-            <div className="h-[240px] bg-[#111111] rounded-2xl ml-8"></div>
-          </div>
-        ))}
-      </div>
-    );
-  }
-
   return (
     <div className="flex gap-8 overflow-y-hidden overflow-x-scroll max-h-[391px] px-6 pt-7 relative custom-scrollbar scrollbar-hide bg-grey-100 rounded-2xl">
       {dates.length === 0 && (
@@ -54,7 +37,7 @@ const EventTimeline = ({
         return (
           <div
             key={dateISO}
-            className="w-[320px] overflow-y-scroll max-h-[371px] flex-shrink-0 flex flex-col gap-6 relative group pb-5"
+            className="w-[320px] overflow-y-scroll max-h-[371px] flex-shrink-0 flex flex-col gap-6 relative group pb-5 scrollbar-hide"
           >
             <div className="absolute left-1.5 top-[32px] bottom-0 w-[1px] bg-white/5 z-0" />
 
@@ -65,7 +48,9 @@ const EventTimeline = ({
 
               <div
                 className={`text-body-5 px-3.5 py-1.5 rounded-full font-medium ${
-                  isToday ? "bg-secondary/10 text-secondary" : "bg-[#1A1A1A] text-grey-30"
+                  isToday
+                    ? "bg-secondary/10 text-secondary"
+                    : "bg-[#1A1A1A] text-grey-30"
                 }`}
               >
                 {uiDateStr}
@@ -88,6 +73,8 @@ const EventTimeline = ({
       })}
     </div>
   );
-};
+});
+
+EventTimeline.displayName = "EventTimeline";
 
 export default EventTimeline;

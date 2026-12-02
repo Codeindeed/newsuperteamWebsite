@@ -1,6 +1,8 @@
+import { FormEvent, useState } from "react";
 import { FaDiscord, FaInstagram, FaTiktok } from "react-icons/fa";
 import { FaXTwitter } from "react-icons/fa6";
 import { HiArrowUpRight } from "react-icons/hi2";
+import { Link } from "react-router-dom";
 import PossibleSolana from "@/assets/graphics/possible-solana.svg";
 import Logo from "@/components/logo/Index";
 
@@ -53,6 +55,15 @@ const socialLinks = [
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
+  const [email, setEmail] = useState("");
+  const [subscribed, setSubscribed] = useState(false);
+
+  const handleSubscribe = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!email.trim()) return;
+    setSubscribed(true);
+    setEmail("");
+  };
 
   return (
     <footer className="bg-black text-white pt-[1.5vh] md:pt-[14vh] lg:pt-20 min-h-screen pb-[15vh] md:pb-12 px-5 md:px-10 lg:px-[8vw] w-full relative">
@@ -66,41 +77,49 @@ const Footer = () => {
                 No spam, <br /> Just{" "}
                 <del className="text-primary inline">Us</del> Sauce
               </h2>
-              <p className="text-[#525252] text-body-4 w-[90%] md:w-[45%] ">
+              <p className="text-[#525252] text-body-4 w-[90%] md:w-[45%]">
                 We'll drop monthly updates, alphas and ecosystem tea in your
                 inbox. You in?
               </p>
             </div>
-            <div className="flex flex-row items-center gap-1.5 w-full md:w-auto max-w-[320px] md:max-w-[280px] lg:max-w-[400px] mt-3 lg:mt-0">
+            <form
+              onSubmit={handleSubscribe}
+              className="flex flex-row items-center gap-1.5 w-full md:w-auto max-w-[320px] md:max-w-[280px] lg:max-w-[400px] mt-3 lg:mt-0"
+            >
               <div className="relative w-full lg:w-[380px]">
                 <input
                   type="email"
+                  required
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (subscribed) setSubscribed(false);
+                  }}
+                  aria-label="Email address for newsletter"
                   placeholder="Enter Email Address"
-                  className="w-full bg-[#141414] placeholder:text-[#5F5F5F] text-grey-60 border border-transparent rounded-md px-4 py-3 text-body-5 focus:outline-none focus:border-white/20 transition-all duration-700"
+                  className="w-full bg-[#141414] placeholder:text-[#5F5F5F] text-white border border-transparent rounded-md px-4 py-3 text-body-5 focus:outline-none focus:border-white/20 transition-colors duration-300"
                 />
               </div>
-              <button className="bg-[#5F5F5F] hover:bg-primary duration-700 p-4 rounded-md transition-all">
+              <button
+                type="submit"
+                aria-label="Subscribe to newsletter"
+                className="bg-[#5F5F5F] hover:bg-primary duration-500 p-4 rounded-md transition-colors shrink-0"
+              >
                 <HiArrowUpRight className="text-[10px] text-white" />
               </button>
-            </div>
+            </form>
+            {subscribed && (
+              <p className="text-primary text-body-6 mt-2.5">
+                You're on the list! Stay tuned for ecosystem updates.
+              </p>
+            )}
           </div>
           <div className="col-span-11 lg:col-span-7">
             {/* Middle Section: Links & Socials */}
             <div className="flex flex-col md:flex-row justify-between gap-10 md:gap-7 lg:gap-16">
               <div className="grid grid-cols-2 md:grid-cols-3 gap-8 lg:gap-10">
-                {/* Site Map */}
-                <BottomLinks
-                  title="Site Map"
-                  links={siteLinks}
-                />
-
-                {/* Resources */}
-                <BottomLinks
-                  title="Resources"
-                  links={resourceLinks}
-                />
-
-                {/* Join A Guild */}
+                <BottomLinks title="Site Map" links={siteLinks} />
+                <BottomLinks title="Resources" links={resourceLinks} />
                 <BottomLinks title="Join A Guild" links={guildLinks} />
               </div>
 
@@ -113,7 +132,7 @@ const Footer = () => {
                     target="_blank"
                     rel="noreferrer"
                     aria-label={label}
-                    className="text-[24px] text-white hover:text-primary duration-700 cursor-pointer transition-all"
+                    className="text-[24px] text-white hover:text-primary duration-500 cursor-pointer transition-colors"
                   >
                     <Icon />
                   </a>
@@ -125,7 +144,15 @@ const Footer = () => {
         {/* Bottom Section: Solana Callout & Copyright */}
         <div>
           <div className="flex justify-end md:mb-[10vh] lg:mb-0">
-            <img src={PossibleSolana} alt="" className="block mb-8 h-16" />
+            <img
+              src={PossibleSolana}
+              alt="Only Possible on Solana"
+              width={190}
+              height={53}
+              loading="lazy"
+              decoding="async"
+              className="block mb-8 h-16 w-auto"
+            />
           </div>
           <hr className="border-[#1D1D1D] border-[0.5px]" />
           {/* Copyright Bar */}
@@ -156,17 +183,27 @@ const BottomLinks = ({
         {title}
       </h4>
       <ul className="flex flex-col gap-3 text-body-6 text-[#525252] uppercase">
-        {links.map((item, index) => {
+        {links.map((item) => {
+          const isExternal = item.url.startsWith("http");
           return (
-            <li key={index}>
-              <a
-                href={item.url}
-                target={item.url.startsWith("http") ? "_blank" : undefined}
-                rel={item.url.startsWith("http") ? "noreferrer" : undefined}
-                className="hover:text-grey-40 duration-700 cursor-pointer transition-colors"
-              >
-                {item.title}
-              </a>
+            <li key={item.title}>
+              {isExternal ? (
+                <a
+                  href={item.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:text-grey-40 duration-500 cursor-pointer transition-colors"
+                >
+                  {item.title}
+                </a>
+              ) : (
+                <Link
+                  to={item.url}
+                  className="hover:text-grey-40 duration-500 cursor-pointer transition-colors"
+                >
+                  {item.title}
+                </Link>
+              )}
             </li>
           );
         })}

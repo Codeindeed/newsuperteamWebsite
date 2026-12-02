@@ -3,6 +3,7 @@ import React, {
   ReactNode,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -17,136 +18,37 @@ const ScrollContext = createContext<ScrollContextType>({ containerRef: null });
 
 export const useScrollContainer = () => useContext(ScrollContext);
 
-interface ScrollSectionProps {
-  children: ReactNode;
-  scrollTop: number;
-  containerHeight: number;
-  isLast?: boolean;
-  layoutVersion?: number;
+interface SectionMetric {
+  top: number;
+  height: number;
 }
-
-const ScrollSection: React.FC<ScrollSectionProps> = ({
-  children,
-  scrollTop,
-  containerHeight,
-  isLast = false,
-  layoutVersion = 0,
-}) => {
-  const sectionRef = useRef<HTMLElement>(null);
-  const [dimensions, setDimensions] = useState({ top: 0, height: 0 });
-
-  useEffect(() => {
-    const element = sectionRef.current;
-    if (!element) return;
-
-    const updateDimensions = () => {
-      setDimensions({
-        top: element.offsetTop,
-        height: element.offsetHeight,
-      });
-    };
-
-    updateDimensions();
-
-    const ResizeObserverCtor = window.ResizeObserver;
-    if (ResizeObserverCtor) {
-      const observer = new ResizeObserverCtor(updateDimensions);
-      observer.observe(element);
-
-      return () => observer.disconnect();
-    }
-
-    window.addEventListener("resize", updateDimensions);
-    return () => window.removeEventListener("resize", updateDimensions);
-  }, [layoutVersion]);
-
-  let distance = 0;
-  if (dimensions.height > 0 && containerHeight > 0) {
-    const { top, height } = dimensions;
-    const viewport = containerHeight;
-
-    if (scrollTop < top) {
-      // Entering from below
-      const rawDistance = (top - scrollTop) / viewport;
-      distance = Math.max(0, rawDistance * 1.5 - 0.2);
-    } else {
-      // Section is at or past its top snap point
-      const scrollPastTop = scrollTop - top;
-      const internalScrollDepth = Math.max(0, height - viewport);
-
-      if (scrollPastTop > internalScrollDepth) {
-        // Leaving at the top
-        if (isLast) {
-          // If it's the last section, don't fade out further than the initial snap
-          distance = 0;
-        } else {
-          const rawDistance = (scrollPastTop - internalScrollDepth) / viewport;
-          distance = Math.max(0, rawDistance * 1.5 - 0.2);
-        }
-      } else {
-        // Fully focused / Internal scrolling
-        distance = 0;
-      }
-    }
-  }
-
-  const getOpacity = () => {
-    return Math.max(0.3, 1 - distance * 0.5);
-  };
-
-  const getScale = () => {
-    return Math.max(0.85, 1 - distance * 0.1);
-  };
-
-  const opacity = getOpacity();
-
-  return (
-    <section
-      ref={sectionRef}
-      className={`relative ${isLast ? "min-h-0" : "min-h-screen"} w-full ${isLast ? "md:snap-end" : "md:snap-start"} flex ${isLast || dimensions.height > containerHeight ? "items-start" : "items-center"} justify-center overflow-x-clip`}
-    >
-      <div
-        className="w-full h-full transition-transform duration-300 ease-out"
-        style={{
-          opacity: opacity,
-          transform: `scale(${getScale()}) translateY(${(1 - opacity) * 50}px)`,
-        }}
-      >
-        {children}
-      </div>
-    </section>
-  );
-};
 
 interface VerticalScrollContainerProps {
   children: ReactNode;
   showProgress?: boolean;
   showScrollIndicator?: boolean;
-  progressBarColor?: string;
 }
 
 const VerticalScrollContainer: React.FC<VerticalScrollContainerProps> = ({
   children,
   showProgress = true,
   showScrollIndicator = true,
-  //progressBarColor = "from-primary to-secondary",
 }) => {
   const location = useLocation();
-  const [layoutVersion, setLayoutVersion] = useState(0);
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const [scrollData, setScrollData] = useState({
-    scrollTop: 0,
-    containerHeight: typeof window !== "undefined" ? window.innerHeight : 0,
-  });
+  const [showIndicator, setShowIndicator] = useState(true);
   const containerRef = useRef<HTMLDivElement>(null);
+  const sectionRefs = useRef<(HTMLElement | null)[]>([]);
+  const contentRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const metricsRef = useRef<SectionMetric[]>([]);
 
   const sections = React.Children.toArray(children);
+  const sectionCount = sections.length;
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
-    window.requestAnimationFrame(() => {
+    const frameId = window.requestAnimationFrame(() => {
       if (!location.hash) {
         container.scrollTo({ top: 0, left: 0 });
         return;
@@ -161,70 +63,148 @@ const VerticalScrollContainer: React.FC<VerticalScrollContainerProps> = ({
         }
       }
     });
+
+    return () => window.cancelAnimationFrame(frameId);
   }, [location.pathname, location.hash]);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
-    const handleScroll = () => {
+    let rafId = 0;
+    let viewportHeight = container.clientHeight;
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const applyTransforms = () => {
+      rafId = 0;
       const scrollTop = container.scrollTop;
-      const clientHeight = container.clientHeight;
-      const scrollHeight = container.scrollHeight - clientHeight;
+      const maxScroll = container.scrollHeight - viewportHeight;
+      const progress = maxScroll > 0 ? (scrollTop / maxScroll) * 100 : 0;
+      const shouldShow = progress < 5;
+      setShowIndicator((prev) => (prev === shouldShow ? prev : shouldShow));
 
-      setScrollData({ scrollTop, containerHeight: clientHeight });
+      if (prefersReducedMotion) return;
 
-      const progress = scrollHeight > 0 ? (scrollTop / scrollHeight) * 100 : 0;
-      setScrollProgress(progress);
+      const metrics = metricsRef.current;
+      for (let i = 0; i < sectionCount; i++) {
+        const contentEl = contentRefs.current[i];
+        const metric = metrics[i];
+        if (!contentEl || !metric || metric.height <= 0 || viewportHeight <= 0) {
+          continue;
+        }
+
+        const isLast = i === sectionCount - 1;
+        let distance = 0;
+
+        if (scrollTop < metric.top) {
+          const rawDistance = (metric.top - scrollTop) / viewportHeight;
+          distance = Math.max(0, rawDistance * 1.5 - 0.2);
+        } else {
+          const scrollPastTop = scrollTop - metric.top;
+          const internalScrollDepth = Math.max(
+            0,
+            metric.height - viewportHeight,
+          );
+
+          if (scrollPastTop > internalScrollDepth && !isLast) {
+            const rawDistance =
+              (scrollPastTop - internalScrollDepth) / viewportHeight;
+            distance = Math.max(0, rawDistance * 1.5 - 0.2);
+          }
+        }
+
+        const opacity = Math.max(0.3, 1 - distance * 0.5);
+        const scale = Math.max(0.85, 1 - distance * 0.1);
+        const translateY = (1 - opacity) * 50;
+
+        contentEl.style.opacity = opacity.toFixed(3);
+        contentEl.style.transform = `scale(${scale.toFixed(4)}) translate3d(0, ${translateY.toFixed(2)}px, 0)`;
+      }
     };
 
-    const notifyLayoutChange = () => {
-      setLayoutVersion((v) => v + 1);
-      handleScroll();
+    const measureSections = () => {
+      viewportHeight = container.clientHeight;
+      const nextMetrics: SectionMetric[] = [];
+      for (let i = 0; i < sectionCount; i++) {
+        const sectionEl = sectionRefs.current[i];
+        if (!sectionEl) {
+          nextMetrics.push({ top: 0, height: 0 });
+          continue;
+        }
+        const height = sectionEl.offsetHeight;
+        nextMetrics.push({ top: sectionEl.offsetTop, height });
+
+        const isLast = i === sectionCount - 1;
+        const alignStart = isLast || height > viewportHeight;
+        sectionEl.classList.toggle("items-start", alignStart);
+        sectionEl.classList.toggle("items-center", !alignStart);
+      }
+      metricsRef.current = nextMetrics;
+      applyTransforms();
+    };
+
+    const scheduleScrollUpdate = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(applyTransforms);
+      }
+    };
+
+    let resizeRaf = 0;
+    const scheduleMeasure = () => {
+      if (!resizeRaf) {
+        resizeRaf = window.requestAnimationFrame(() => {
+          resizeRaf = 0;
+          measureSections();
+        });
+      }
     };
 
     const ResizeObserverCtor = window.ResizeObserver;
-    const layoutObserver = ResizeObserverCtor
-      ? new ResizeObserverCtor(notifyLayoutChange)
+    const resizeObserver = ResizeObserverCtor
+      ? new ResizeObserverCtor(scheduleMeasure)
       : null;
-    layoutObserver?.observe(document.body);
 
-    const MutationObserverCtor = window.MutationObserver;
-    const mutationObserver = MutationObserverCtor
-      ? new MutationObserverCtor(notifyLayoutChange)
-      : null;
-    mutationObserver?.observe(container, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      characterData: true,
+    if (resizeObserver) {
+      resizeObserver.observe(container);
+      for (let i = 0; i < sectionCount; i++) {
+        const el = sectionRefs.current[i];
+        if (el) resizeObserver.observe(el);
+      }
+    }
+
+    measureSections();
+    container.addEventListener("scroll", scheduleScrollUpdate, {
+      passive: true,
     });
-
-    handleScroll();
-    container.addEventListener("scroll", handleScroll);
-    window.addEventListener("resize", handleScroll);
+    window.addEventListener("resize", scheduleMeasure, { passive: true });
 
     return () => {
-      layoutObserver?.disconnect();
-      mutationObserver?.disconnect();
-      container.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("resize", handleScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
+      resizeObserver?.disconnect();
+      container.removeEventListener("scroll", scheduleScrollUpdate);
+      window.removeEventListener("resize", scheduleMeasure);
     };
-  }, []);
+  }, [sectionCount]);
+
+  const contextValue = useMemo(() => ({ containerRef }), []);
 
   return (
-    <ScrollContext.Provider value={{ containerRef }}>
+    <ScrollContext.Provider value={contextValue}>
       <div className="relative w-full h-screen bg-black overflow-hidden">
         {showProgress && <Navigation />}
 
-        {showScrollIndicator && scrollProgress < 5 && (
-          <div className="fixed bottom-8 left-1/2 transform -translate-x-1/2 z-50 text-white text-sm flex flex-col items-center gap-2 animate-bounce">
+        {showScrollIndicator && showIndicator && (
+          <div className="pointer-events-none fixed bottom-8 left-1/2 -translate-x-1/2 z-50 text-white text-sm flex flex-col items-center gap-2 animate-bounce">
             <span className="opacity-60">Scroll</span>
             <svg
               className="w-6 h-6"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
+              aria-hidden="true"
             >
               <path
                 strokeLinecap="round"
@@ -238,29 +218,29 @@ const VerticalScrollContainer: React.FC<VerticalScrollContainerProps> = ({
 
         <div
           ref={containerRef}
-          className="w-full h-full overflow-y-scroll md:snap-y md:snap-mandatory scroll-smooth"
-          style={
-            {
-              scrollbarWidth: "none",
-              msOverflowStyle: "none",
-            } as React.CSSProperties
-          }
+          className="scroll-container-hidden-bar w-full h-full overflow-y-scroll md:snap-y md:snap-mandatory scroll-smooth"
         >
-          <style>{`
-            div::-webkit-scrollbar { display: none; }
-          `}</style>
-
-          {sections.map((section, index) => (
-            <ScrollSection
-              key={index}
-              scrollTop={scrollData.scrollTop}
-              containerHeight={scrollData.containerHeight}
-              isLast={index === sections.length - 1}
-              layoutVersion={layoutVersion}
-            >
-              {section}
-            </ScrollSection>
-          ))}
+          {sections.map((section, index) => {
+            const isLast = index === sectionCount - 1;
+            return (
+              <section
+                key={index}
+                ref={(el) => {
+                  sectionRefs.current[index] = el;
+                }}
+                className={`relative ${isLast ? "min-h-0 md:snap-end items-start" : "min-h-screen md:snap-start items-center"} w-full flex justify-center overflow-x-clip`}
+              >
+                <div
+                  ref={(el) => {
+                    contentRefs.current[index] = el;
+                  }}
+                  className="w-full h-full transition-transform duration-300 ease-out will-change-transform"
+                >
+                  {section}
+                </div>
+              </section>
+            );
+          })}
         </div>
       </div>
     </ScrollContext.Provider>

@@ -10,7 +10,11 @@ const MembersCard = () => (
       <div className="flex -space-x-3">
         <img
           src={membersImg}
-          alt="Members"
+          alt="Active community members"
+          width={127}
+          height={41}
+          loading="lazy"
+          decoding="async"
           className="h-9 w-auto object-contain"
           draggable={false}
         />

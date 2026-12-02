@@ -1,4 +1,3 @@
-//import Navigation from "@/layouts/navigation/Index";
 import VerticalScrollContainer from "@/layouts/vertical-scroll-container/Index";
 import Header from "./layouts/header/Index";
 import About from "./layouts/about/Index";
@@ -12,12 +11,7 @@ import Footer from "./layouts/footer/Index";
 const HomePage = () => {
   return (
     <div>
-      {/* <Navigation /> */}
-      <VerticalScrollContainer
-        showProgress={true}
-        showScrollIndicator={true}
-        progressBarColor="from-purple-500 to-cyan-500"
-      >
+      <VerticalScrollContainer showProgress={true} showScrollIndicator={true}>
         <Header />
         <Gdp />
         <About />

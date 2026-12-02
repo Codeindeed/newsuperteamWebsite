@@ -33,24 +33,36 @@ const GalleryGrid = ({
       {media.map((item, index) => (
         <div
           key={`gallery-page-${activeFilter}-${activeDateFilter}-${index}`}
-          className={`relative mb-3 md:mb-4 w-full break-inside-avoid rounded-lg overflow-hidden group border border-white/10 bg-[#111] cursor-pointer ${
+          role="button"
+          tabIndex={0}
+          aria-label={`Open gallery moment ${index + 1}`}
+          className={`relative mb-3 md:mb-4 w-full break-inside-avoid rounded-lg overflow-hidden group border border-white/10 bg-[#111] cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${
             index % 5 === 1 || index % 5 === 4
               ? "h-[220px] md:h-[310px]"
               : "h-[160px] md:h-[230px]"
           }`}
           onClick={() => onPreviewOpen(index)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              onPreviewOpen(index);
+            }
+          }}
         >
           {item.type === "video" ? (
             <video
               src={item.src}
               controls
+              preload="metadata"
               className="w-full h-full rounded-[inherit] object-center object-cover"
             />
           ) : (
             <img
               src={item.src}
               alt={`SuperteamNG gallery moment ${index + 1}`}
-              className="w-full h-full rounded-[inherit] object-center object-cover transition-transform duration-500 will-change-transform hover:scale-110 group-hover:scale-110"
+              loading={index < 6 ? "eager" : "lazy"}
+              decoding="async"
+              className="w-full h-full rounded-[inherit] object-center object-cover transition-transform duration-500 will-change-transform group-hover:scale-110"
             />
           )}
         </div>
