@@ -1,22 +1,8 @@
-import { useEffect, useState } from "react";
-import { fetchBlogPosts, BlogPost } from "./data";
+import { blogPosts } from "./data";
 import BlogCard from "./components/BlogCard";
 import Button from "@/components/button/Index";
 
 const Blog = () => {
-  const [posts, setPosts] = useState<BlogPost[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const loadData = async () => {
-      setLoading(true);
-      const data = await fetchBlogPosts();
-      setPosts(data);
-      setLoading(false);
-    };
-    loadData();
-  }, []);
-
   return (
     <section
       id="blog"
@@ -45,16 +31,9 @@ const Blog = () => {
 
         {/* Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {loading
-            ? Array(5)
-                .fill(0)
-                .map((_, i) => (
-                  <div
-                    key={i}
-                    className="bg-[#0A0A0A] rounded-[24px] aspect-[1/1.2] animate-pulse"
-                  ></div>
-                ))
-            : posts.map((post) => <BlogCard key={post.id} post={post} />)}
+          {blogPosts.map((post) => (
+            <BlogCard key={post.id} post={post} />
+          ))}
         </div>
       </div>
     </section>

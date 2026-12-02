@@ -11,14 +11,16 @@ const BlogCard: React.FC<BlogCardProps> = ({ post }) => {
       href={post.url}
       target="_blank"
       rel="noreferrer"
-      className="bg-[#000000] rounded-[24px] overflow-hidden border border-white/5 flex flex-col h-full group cursor-pointer transition-all duration-300 hover:border-white/10"
+      className="bg-[#000000] rounded-[24px] overflow-hidden border border-white/5 flex flex-col h-full group cursor-pointer transition-colors duration-300 hover:border-white/10"
     >
       {/* Image Container */}
-      <div className="aspect-[1.6/1] w-full overflow-hidden relative">
+      <div className="aspect-[1.6/1] w-full overflow-hidden relative bg-[#141414]">
         <img
           src={post.imageUrl}
           alt={post.title}
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+          loading="lazy"
+          decoding="async"
+          className="w-full h-full object-cover transition-transform duration-500 will-change-transform group-hover:scale-105"
         />
       </div>
 
@@ -29,7 +31,7 @@ const BlogCard: React.FC<BlogCardProps> = ({ post }) => {
           <span className="bg-[#131E19] text-[#00AD66] text-body-5 font-medium px-3 py-1.5 rounded-full">
             {post.category}
           </span>
-          <span className="bg-[#131E19] text-[#00AD66] text-body-5 font-medium px-3 py-1.5 rounded-full ">
+          <span className="bg-[#131E19] text-[#00AD66] text-body-5 font-medium px-3 py-1.5 rounded-full">
             +{post.additionalTagsCount}
           </span>
         </div>

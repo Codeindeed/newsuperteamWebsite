@@ -2,17 +2,23 @@ import LogoImg from "@/assets/logo/logo.svg";
 import { Link } from "react-router-dom";
 
 interface LogoProps {
-  type?: string;
   className: string;
   to: string;
 }
 
-const Logo = ({ className, to, ...props }: LogoProps) => {
-  const styles = "h-[28px] " + className;
+const Logo = ({ className, to }: LogoProps) => {
+  const styles = "h-[28px] w-auto " + className;
 
   return (
-    <Link to={to}>
-      <img src={LogoImg} {...props} className={styles} />
+    <Link to={to} aria-label="Superteam Nigeria home">
+      <img
+        src={LogoImg}
+        alt="Superteam Nigeria"
+        width={136}
+        height={32}
+        decoding="async"
+        className={styles}
+      />
     </Link>
   );
 };

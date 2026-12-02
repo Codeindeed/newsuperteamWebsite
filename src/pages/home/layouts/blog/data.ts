@@ -121,10 +121,3 @@ export const blogPosts: BlogPost[] = [
     url: "https://superteamnigeria.substack.com/p/superteamng-december-recap",
   },
 ];
-
-export const fetchBlogPosts = async (): Promise<BlogPost[]> => {
-  // Simulate API delay
-  return new Promise((resolve) => {
-    setTimeout(() => resolve(blogPosts), 500);
-  });
-};

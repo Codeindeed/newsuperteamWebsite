@@ -373,19 +373,16 @@ const LUMA_EVENTS: EventData[] = [
   },
 ];
 
-export const fetchEvents = async (): Promise<EventData[]> => {
-  return new Promise((resolve) => {
-    setTimeout(
-      () =>
-        resolve(
-          [
-            ...generateWeeklyEvents(RECURRING_EVENTS),
-            ...generateDateRangeEvents(DATE_RANGE_EVENTS),
-            ...ONE_OFF_EVENTS,
-            ...LUMA_EVENTS,
-          ].sort((a, b) => a.date.localeCompare(b.date)),
-        ),
-      1500,
-    );
-  });
+let cachedEvents: EventData[] | null = null;
+
+export const getEvents = (): EventData[] => {
+  if (!cachedEvents) {
+    cachedEvents = [
+      ...generateWeeklyEvents(RECURRING_EVENTS),
+      ...generateDateRangeEvents(DATE_RANGE_EVENTS),
+      ...ONE_OFF_EVENTS,
+      ...LUMA_EVENTS,
+    ].sort((a, b) => a.date.localeCompare(b.date));
+  }
+  return cachedEvents;
 };

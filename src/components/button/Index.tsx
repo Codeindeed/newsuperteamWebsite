@@ -7,7 +7,6 @@ interface ButtonProps {
   children: ReactNode;
   to?: string;
   buttonType?: "button" | "submit" | "reset";
-  typeoF?: "button" | "submit" | "reset";
   disabled?: boolean;
   type: "primary" | "secondary";
   onClick?: MouseEventHandler<HTMLElement>;
@@ -20,7 +19,6 @@ function Button({
   to,
   type,
   buttonType,
-  typeoF,
   disabled = false,
   children,
   accentColor,
@@ -28,27 +26,16 @@ function Button({
   ...props
 }: ButtonProps) {
   const base =
-    "px-3.5 py-3.5 md:px-4 md:py-3 text-body-5 text-center font-medium transition-all focus:outline-none disabled:cursor-not-allowed duration-[800ms] rounded-lg overflow-hidden relative md:pl-12 pl-11 group  md:before:w-8 md:before:h-8 before:w-[30px] before:h-8 before:rounded-lg  before:absolute before:top-1/2 before:left-1.5 before:z-0 before:-translate-y-1/2 hover:before:w-[calc(100%-12px)] before:transition-all before:duration-700 " +
+    "px-3.5 py-3.5 md:px-4 md:py-3 text-body-5 text-center font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed duration-500 rounded-lg overflow-hidden relative md:pl-12 pl-11 group md:before:w-8 md:before:h-8 before:w-[30px] before:h-8 before:rounded-lg before:absolute before:top-1/2 before:left-1.5 before:z-0 before:-translate-y-1/2 hover:before:w-[calc(100%-12px)] before:transition-[width] before:duration-700 " +
     (className ?? "");
 
-  let style;
+  const style =
+    type === "primary"
+      ? base +
+        " bg-[#262626] text-white before:bg-[var(--button-accent,#686868)] py-[16px] md:py-[14px]"
+      : base +
+        " bg-white text-[#3D3D3D] hover:text-white before:bg-[var(--button-accent,#00AD66)]";
 
-  if (type === "primary") {
-    style =
-      base +
-      " bg-[#262626] text-white before:bg-[var(--button-accent,#686868)] py-[16px] md:py-[14px] ";
-  } else if (type === "secondary") {
-    style =
-      base +
-      " bg-white text-[#3D3D3D] hover:text-white before:bg-[var(--button-accent,#00AD66)]";
-  }
-  //else if (type === "small") {
-  //   style =
-  //     "px-3 py-1 text-body-xs lg:text-body-sm bg-variant-20 rounded-3xl text-grey-40 flex gap-0.5 justify-center items-center " +
-  //     className;
-  // }
-
-  //BUTTON IS A LINK TYPE
   const buttonStyle = {
     ...inlineStyle,
     ...(accentColor
@@ -56,14 +43,15 @@ function Button({
       : {}),
   };
 
+  const content = (
+    <>
+      <HiArrowSmallRight className="text-white -rotate-45 text-[14px] md:text-[17px] absolute top-1/2 -translate-y-1/2 left-3.5 z-[1]" />
+      <span className="relative z-[1]">{children}</span>
+    </>
+  );
+
   if (to) {
     const isExternal = /^https?:\/\//.test(to);
-    const content = (
-      <>
-        <HiArrowSmallRight className="text-white -rotate-45 text-[14px] md:text-[17px] absolute top-1/2 -translate-y-1/2 left-3.5 z-[1]" />
-        <span className="relative z-[1]">{children}</span>
-      </>
-    );
 
     if (isExternal) {
       return (
@@ -87,17 +75,15 @@ function Button({
     );
   }
 
-  //BUTTON IS A BUTTON TYPE
   return (
     <button
       className={style}
       style={buttonStyle}
       disabled={disabled}
       {...props}
-      type={buttonType ?? typeoF ?? "button"}
+      type={buttonType ?? "button"}
     >
-      <HiArrowSmallRight className="text-white -rotate-45 text-[14px] md:text-[17px] absolute top-1/2 -translate-y-1/2 left-3.5 z-[1]" />
-      <span className="relative z-[1]">{children}</span>
+      {content}
     </button>
   );
 }

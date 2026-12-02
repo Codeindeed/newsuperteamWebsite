@@ -2,53 +2,63 @@ import { harrisonImg, nzubeImg } from "@/data/images/Index";
 import { useScrollContainer } from "@/layouts/vertical-scroll-container/Index";
 import { useEffect, useRef, useState } from "react";
 
+const TOTAL_REVEAL_ITEMS = 52;
+
 const About = () => {
   const aboutRef = useRef<HTMLDivElement>(null);
   const { containerRef } = useScrollContainer();
-  const [revealProgress, setRevealProgress] = useState(0);
-  const totalRevealItems = 52;
+  const [revealedCount, setRevealedCount] = useState(0);
 
   useEffect(() => {
     const container = containerRef?.current;
     const about = aboutRef.current;
     if (!container || !about) return;
 
-    const updateRevealProgress = () => {
+    let rafId = 0;
+
+    const updateReveal = () => {
+      rafId = 0;
       const containerRect = container.getBoundingClientRect();
       const aboutRect = about.getBoundingClientRect();
       const aboutTop = aboutRect.top - containerRect.top + container.scrollTop;
       const viewportHeight = container.clientHeight;
       const revealRange = viewportHeight * 0.75;
       const distanceFromFullView = Math.abs(container.scrollTop - aboutTop);
-      const progress = 1 - distanceFromFullView / Math.max(revealRange, 1);
-
-      setRevealProgress(Math.min(1, Math.max(0, progress)));
+      const progress = Math.min(
+        1,
+        Math.max(0, 1 - distanceFromFullView / Math.max(revealRange, 1)),
+      );
+      const nextCount = Math.floor(progress * TOTAL_REVEAL_ITEMS) + (progress > 0 ? 1 : 0);
+      const clamped = Math.min(TOTAL_REVEAL_ITEMS, Math.max(0, nextCount));
+      setRevealedCount((prev) => (prev === clamped ? prev : clamped));
     };
 
-    updateRevealProgress();
-    container.addEventListener("scroll", updateRevealProgress);
-    window.addEventListener("resize", updateRevealProgress);
+    const scheduleUpdate = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateReveal);
+      }
+    };
+
+    updateReveal();
+    container.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate, { passive: true });
 
     return () => {
-      container.removeEventListener("scroll", updateRevealProgress);
-      window.removeEventListener("resize", updateRevealProgress);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      container.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
     };
   }, [containerRef]);
-
-  const isItemRevealed = (sequenceIndex: number) => {
-    const threshold = sequenceIndex / Math.max(totalRevealItems, 1);
-    return revealProgress >= threshold;
-  };
 
   let sequenceIndex = -1;
   const getRevealClass = () => {
     sequenceIndex += 1;
-    return isItemRevealed(sequenceIndex) ? "text-white" : "text-[#5F5F5F]";
+    return sequenceIndex < revealedCount ? "text-white" : "text-[#5F5F5F]";
   };
 
   const getImageRevealClass = () => {
     sequenceIndex += 1;
-    return isItemRevealed(sequenceIndex) ? "grayscale-0" : "grayscale";
+    return sequenceIndex < revealedCount ? "grayscale-0" : "grayscale";
   };
 
   return (
@@ -65,40 +75,44 @@ const About = () => {
         </div>
         <div className="lg:col-span-9">
           <div className="md:text-heading-6 text-heading-7 md:leading-[1.4] leading-[1.5] !text-[25px] !font-medium text-[#5F5F5F]">
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              Founded
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              in
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              June
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              2023
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              by
-            </span>{" "}
+            {["Founded", "in", "June", "2023", "by"].map((word, idx) => (
+              <span key={idx}>
+                <span
+                  className={`transition-colors duration-500 ${getRevealClass()}`}
+                >
+                  {word}
+                </span>{" "}
+              </span>
+            ))}
             <a
               href="https://x.com/NzubeEzudo"
               target="_blank"
               rel="noopener noreferrer"
               className="underline decoration-current decoration-1 underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
             >
-              <span className={`transition-colors duration-500 ${getRevealClass()}`}>
+              <span
+                className={`transition-colors duration-500 ${getRevealClass()}`}
+              >
                 Nzube
               </span>{" "}
-              <span className={`transition-colors duration-500 ${getRevealClass()}`}>
+              <span
+                className={`transition-colors duration-500 ${getRevealClass()}`}
+              >
                 Ezudo
               </span>
             </a>{" "}
             <img
               src={nzubeImg}
-              alt=""
-              className={`mx-1 inline-block h-7 w-16 rounded-2xl overflow-hidden object-cover cursor-pointer filter hover:grayscale-0 transition-all duration-700 ${getImageRevealClass()} `}
+              alt="Nzube Ezudo"
+              width={64}
+              height={31}
+              loading="lazy"
+              decoding="async"
+              className={`mx-1 inline-block h-7 w-16 rounded-2xl overflow-hidden object-cover cursor-pointer filter hover:grayscale-0 transition-[filter] duration-700 ${getImageRevealClass()}`}
             />{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
+            <span
+              className={`transition-colors duration-500 ${getRevealClass()}`}
+            >
               and
             </span>{" "}
             <a
@@ -107,140 +121,88 @@ const About = () => {
               rel="noopener noreferrer"
               className="underline decoration-current decoration-1 underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
             >
-              <span className={`transition-colors duration-500 ${getRevealClass()}`}>
+              <span
+                className={`transition-colors duration-500 ${getRevealClass()}`}
+              >
                 Harrison
               </span>{" "}
-              <span className={`transition-colors duration-500 ${getRevealClass()}`}>
+              <span
+                className={`transition-colors duration-500 ${getRevealClass()}`}
+              >
                 Obiefule
               </span>
             </a>{" "}
             <img
               src={harrisonImg}
-              alt=""
-              className={`mx-1 inline-block h-7 w-16 rounded-2xl overflow-hidden object-cover cursor-pointer filter hover:grayscale-0 transition-all duration-700 ${getImageRevealClass()} `}
+              alt="Harrison Obiefule"
+              width={64}
+              height={31}
+              loading="lazy"
+              decoding="async"
+              className={`mx-1 inline-block h-7 w-16 rounded-2xl overflow-hidden object-cover cursor-pointer filter hover:grayscale-0 transition-[filter] duration-700 ${getImageRevealClass()}`}
             />{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              SuperteamNG
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              has
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              grown
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              into
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              a
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              38-member
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              team.
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              In
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              a
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              year,
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              members
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              built
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              80+
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              projects,
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              winning
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              hackathons
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              like
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              Renaissance,
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              Hyperdrive,
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              cHack,
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              and
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              Radar.
-            </span>{" "}
-            <br></br>
-            <br></br>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              The
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              team
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              runs
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              five
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              open
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              guilds
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              for
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              Developers,
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              Designers,
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              Writers,
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              Content
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              Creators
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              and
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              Founders,
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              fostering
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              collaboration
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              and
-            </span>{" "}
-            <span className={`transition-colors duration-500 ${getRevealClass()}`}>
-              growth.
-            </span>
+            {[
+              "SuperteamNG",
+              "has",
+              "grown",
+              "into",
+              "a",
+              "38-member",
+              "team.",
+              "In",
+              "a",
+              "year,",
+              "members",
+              "built",
+              "80+",
+              "projects,",
+              "winning",
+              "hackathons",
+              "like",
+              "Renaissance,",
+              "Hyperdrive,",
+              "cHack,",
+              "and",
+              "Radar.",
+            ].map((word, idx) => (
+              <span key={`p1-${idx}`}>
+                <span
+                  className={`transition-colors duration-500 ${getRevealClass()}`}
+                >
+                  {word}
+                </span>{" "}
+              </span>
+            ))}
+            <br />
+            <br />{" "}
+            {[
+              "The",
+              "team",
+              "runs",
+              "five",
+              "open",
+              "guilds",
+              "for",
+              "Developers,",
+              "Designers,",
+              "Writers,",
+              "Content",
+              "Creators",
+              "and",
+              "Founders,",
+              "fostering",
+              "collaboration",
+              "and",
+              "growth.",
+            ].map((word, idx) => (
+              <span key={`p2-${idx}`}>
+                <span
+                  className={`transition-colors duration-500 ${getRevealClass()}`}
+                >
+                  {word}
+                </span>{" "}
+              </span>
+            ))}
           </div>
         </div>
       </div>

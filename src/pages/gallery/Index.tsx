@@ -75,7 +75,10 @@ const GalleryShowcase = () => {
     return dateFilteredMedia;
   }, [activeDateFilter, activeFilter]);
 
-  const visibleMedia = filteredMedia.slice(0, visibleMediaCount);
+  const visibleMedia = useMemo(
+    () => filteredMedia.slice(0, visibleMediaCount),
+    [filteredMedia, visibleMediaCount],
+  );
   const hasMoreMedia = visibleMediaCount < filteredMedia.length;
 
   const activePreview =
@@ -105,24 +108,43 @@ const GalleryShowcase = () => {
       return;
     }
 
+    let rafId = 0;
+
     const updateMediaProgress = () => {
+      rafId = 0;
       const start = mediaGrid.offsetTop;
-      const end = mediaGrid.offsetTop + mediaGrid.offsetHeight - container.clientHeight;
+      const end =
+        mediaGrid.offsetTop + mediaGrid.offsetHeight - container.clientHeight;
       const scrollTop = container.scrollTop;
       const scrollRange = Math.max(end - start, 1);
-      const progress = ((scrollTop - start) / scrollRange) * 100;
+      const rawProgress = ((scrollTop - start) / scrollRange) * 100;
+      const roundedProgress = Math.round(
+        Math.min(100, Math.max(0, rawProgress)),
+      );
+      const shouldShow = scrollTop >= start && scrollTop <= end + 20;
 
-      setMediaScrollProgress(Math.min(100, Math.max(0, progress)));
-      setShowMediaScrollProgress(scrollTop >= start && scrollTop <= end + 20);
+      setMediaScrollProgress((prev) =>
+        prev === roundedProgress ? prev : roundedProgress,
+      );
+      setShowMediaScrollProgress((prev) =>
+        prev === shouldShow ? prev : shouldShow,
+      );
+    };
+
+    const scheduleUpdate = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateMediaProgress);
+      }
     };
 
     updateMediaProgress();
-    container.addEventListener("scroll", updateMediaProgress);
-    window.addEventListener("resize", updateMediaProgress);
+    container.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate, { passive: true });
 
     return () => {
-      container.removeEventListener("scroll", updateMediaProgress);
-      window.removeEventListener("resize", updateMediaProgress);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      container.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
     };
   }, [containerRef, visibleMedia.length]);
 
@@ -188,61 +210,62 @@ const GalleryShowcase = () => {
         className="relative w-full min-h-screen bg-black px-4 md:px-[5vw] lg:px-[12vw] pt-28 pb-28 text-white overflow-hidden"
       >
         <div className="max-w-[960px] mx-auto">
-        <div className="flex flex-col items-center text-center mb-12 md:mb-16">
-          <h1 className="text-[52px] leading-[0.95] md:text-[88px] lg:text-[112px] md:leading-[0.95] !font-medium text-white">
-            From Where We Stand
-          </h1>
-          <p className="text-[#525252] text-body-3 md:text-[28px] leading-[1.2] mt-8 max-w-[760px]">
-            Capturing the Little Moments that make us, us.
-          </p>
-          <GalleryControls
+          <div className="flex flex-col items-center text-center mb-12 md:mb-16">
+            <h1 className="text-[52px] leading-[0.95] md:text-[88px] lg:text-[112px] md:leading-[0.95] !font-medium text-white">
+              From Where We Stand
+            </h1>
+            <p className="text-[#525252] text-body-3 md:text-[28px] leading-[1.2] mt-8 max-w-[760px]">
+              Capturing the Little Moments that make us, us.
+            </p>
+            <GalleryControls
+              activeDateFilter={activeDateFilter}
+              activeFilter={activeFilter}
+              showDateFilters={showDateFilters}
+              onDateFilterChange={setActiveDateFilter}
+              onFilterChange={setActiveFilter}
+              onCloseDateFilters={() => setShowDateFilters(false)}
+              onToggleDateFilters={() =>
+                setShowDateFilters((isOpen) => !isOpen)
+              }
+            />
+          </div>
+
+          {showMediaScrollProgress && (
+            <GalleryScrollProgress
+              isAtMediaEnd={isAtMediaEnd}
+              mediaScrollProgress={mediaScrollProgress}
+            />
+          )}
+
+          <GalleryGrid
             activeDateFilter={activeDateFilter}
             activeFilter={activeFilter}
-            showDateFilters={showDateFilters}
-            onDateFilterChange={setActiveDateFilter}
-            onFilterChange={setActiveFilter}
-            onToggleDateFilters={() =>
-              setShowDateFilters((isOpen) => !isOpen)
-            }
+            media={visibleMedia}
+            mediaGridRef={mediaGridRef}
+            onPreviewOpen={setActivePreviewIndex}
           />
+
+          {hasMoreMedia && (
+            <div className="flex justify-center mt-4">
+              <Button
+                type="primary"
+                buttonType="button"
+                onClick={() =>
+                  setVisibleMediaCount((count) => count + visibleMediaBatchSize)
+                }
+                className="text-body-3"
+              >
+                Load More
+              </Button>
+            </div>
+          )}
         </div>
-
-        {showMediaScrollProgress && (
-          <GalleryScrollProgress
-            isAtMediaEnd={isAtMediaEnd}
-            mediaScrollProgress={mediaScrollProgress}
-          />
-        )}
-
-        <GalleryGrid
-          activeDateFilter={activeDateFilter}
-          activeFilter={activeFilter}
-          media={visibleMedia}
-          mediaGridRef={mediaGridRef}
-          onPreviewOpen={setActivePreviewIndex}
-        />
-
-        {hasMoreMedia && (
-          <div className="flex justify-center mt-4">
-            <Button
-              type="primary"
-              buttonType="button"
-              onClick={() =>
-                setVisibleMediaCount((count) => count + visibleMediaBatchSize)
-              }
-              className="text-body-3"
-            >
-              Load More
-            </Button>
-          </div>
-        )}
-      </div>
-
       </section>
       {activePreview && activePreviewIndex !== null && (
         <GalleryPreviewModal
           activePreview={activePreview}
           activePreviewIndex={activePreviewIndex}
+          totalCount={filteredMedia.length}
           onClose={() => setActivePreviewIndex(null)}
           onNext={showNextPreview}
           onPrevious={showPreviousPreview}

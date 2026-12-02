@@ -5,4 +5,73 @@
 body {
   font-family: "Archivo", sans-serif;
   background-color: #000000;
+  color: #ffffff;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@keyframes heroMapFloat {
+  0%,
+  100% {
+    transform: perspective(1000px) translate3d(0, 0, 0) rotateY(-10deg)
+      rotateX(2deg);
+  }
+  50% {
+    transform: perspective(1000px) translate3d(0, -20px, 0) rotateY(10deg)
+      rotateX(-2deg);
+  }
+}
+
+@keyframes orbitSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbitCounterSpin {
+  from {
+    transform: translate3d(var(--orbit-x), var(--orbit-y), 0) rotate(0deg);
+  }
+  to {
+    transform: translate3d(var(--orbit-x), var(--orbit-y), 0) rotate(-360deg);
+  }
+}
+
+.animate-hero-map {
+  animation: heroMapFloat 8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-orbit {
+  animation: orbitSpin 30s linear infinite;
+  will-change: transform;
+}
+
+.animate-orbit-item {
+  animation: orbitCounterSpin 10s linear infinite;
+  will-change: transform;
+}
+
+.scroll-container-hidden-bar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scroll-container-hidden-bar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-hero-map,
+  .animate-orbit,
+  .animate-orbit-item {
+    animation: none !important;
+  }
+
+  .animate-orbit-item {
+    transform: translate3d(var(--orbit-x), var(--orbit-y), 0);
+  }
 }

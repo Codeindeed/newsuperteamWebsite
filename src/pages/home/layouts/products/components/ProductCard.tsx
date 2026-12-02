@@ -17,12 +17,12 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             style={{ color: product.pillColorClass }}
           >
             <div
-              className={`w-1.5 h-1.5 rounded-full`}
+              className="w-1.5 h-1.5 rounded-full"
               style={{ backgroundColor: product.pillColorClass }}
-            ></div>
+            />
             Meet {product.name}
           </div>
-          <h3 className="text-heading-5 !text-[30px] lg:!text-heading-5 !font-medium text-white  mt-10 md:mt-16 pr-4">
+          <h3 className="text-heading-5 !text-[30px] lg:!text-heading-5 !font-medium text-white mt-10 md:mt-16 pr-4">
             {product.headline}
           </h3>
         </div>
@@ -42,11 +42,15 @@ const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
       <div
         className={`w-full md:w-[60%] flex-1 flex flex-col items-center justify-center p-8 relative overflow-hidden h-full min-h-[300px] ${product.bgRightClass}`}
       >
-        <div className="absolute inset-0 bg-black/10"></div>
+        <div className="absolute inset-0 bg-black/10" />
         <img
           src={product.image}
           alt={`${product.name} product preview`}
-          className="relative z-[1] w-full max-w-[720px] rounded-[18px] object-contain shadow-2xl transition-transform duration-700 hover:scale-[1.02]"
+          width={1200}
+          height={625}
+          loading="lazy"
+          decoding="async"
+          className="relative z-[1] w-full max-w-[720px] rounded-[18px] object-contain shadow-2xl transition-transform duration-700 will-change-transform hover:scale-[1.02]"
         />
       </div>
     </div>
