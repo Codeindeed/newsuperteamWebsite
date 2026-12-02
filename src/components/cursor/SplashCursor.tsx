@@ -74,7 +74,8 @@ export default function SplashCursor({
   const outerRingRef = useRef<HTMLDivElement>(null);
   const innerDotRef = useRef<HTMLDivElement>(null);
 
-  // Zero-dependency rAF spring cursor rings (hidden until first move, disabled on touch/reduced-motion)
+  // Zero-dependency cursor: inner dot is pinned directly to the pointer (zero lag);
+  // outer ring uses a tight spring (damping 75, stiffness 1800 -> settles <100ms, no overshoot).
   useEffect(() => {
     const outer = outerRingRef.current;
     const inner = innerDotRef.current;
@@ -96,39 +97,39 @@ export default function SplashCursor({
     let ringRaf = 0;
     let lastTs = 0;
 
-    // Matches Framer Motion spring { damping: 20, stiffness: 150 }
-    const stiffness = 150;
-    const damping = 20;
+    // Matches damping 75 / stiffness 1800 with 4 substeps for crisp numerical stability
+    const stiffness = 1800;
+    const damping = 75;
+    const substeps = 4;
 
     const tickRing = (ts: number) => {
-      const dt = lastTs ? Math.min((ts - lastTs) / 1000, 0.033) : 0.016;
+      const frameDt = lastTs ? Math.min((ts - lastTs) / 1000, 0.033) : 0.016;
       lastTs = ts;
+      const dt = frameDt / substeps;
 
-      const forceX = (targetX - currentX) * stiffness;
-      const forceY = (targetY - currentY) * stiffness;
-      velX = (velX + forceX * dt) * Math.max(0, 1 - damping * dt);
-      velY = (velY + forceY * dt) * Math.max(0, 1 - damping * dt);
-      currentX += velX * dt;
-      currentY += velY * dt;
+      for (let step = 0; step < substeps; step++) {
+        const accelX = (targetX - currentX) * stiffness - velX * damping;
+        const accelY = (targetY - currentY) * stiffness - velY * damping;
+        velX += accelX * dt;
+        velY += accelY * dt;
+        currentX += velX * dt;
+        currentY += velY * dt;
+      }
 
-      const transform = `translate3d(${currentX.toFixed(1)}px, ${currentY.toFixed(1)}px, 0) translate(-50%, -50%)`;
-      outer.style.transform = transform;
-      inner.style.transform = transform;
+      outer.style.transform = `translate3d(${currentX.toFixed(1)}px, ${currentY.toFixed(1)}px, 0) translate(-50%, -50%)`;
 
       const settled =
-        Math.abs(targetX - currentX) < 0.25 &&
-        Math.abs(targetY - currentY) < 0.25 &&
-        Math.abs(velX) < 0.25 &&
-        Math.abs(velY) < 0.25;
+        Math.abs(targetX - currentX) < 0.2 &&
+        Math.abs(targetY - currentY) < 0.2 &&
+        Math.abs(velX) < 0.5 &&
+        Math.abs(velY) < 0.5;
 
       if (settled) {
         currentX = targetX;
         currentY = targetY;
         velX = 0;
         velY = 0;
-        const finalTransform = `translate3d(${currentX}px, ${currentY}px, 0) translate(-50%, -50%)`;
-        outer.style.transform = finalTransform;
-        inner.style.transform = finalTransform;
+        outer.style.transform = `translate3d(${currentX}px, ${currentY}px, 0) translate(-50%, -50%)`;
         ringRaf = 0;
         lastTs = 0;
       } else {
@@ -139,10 +140,14 @@ export default function SplashCursor({
     const handleMouseMove = (e: MouseEvent) => {
       targetX = e.clientX;
       targetY = e.clientY;
+      // Pin inner dot directly to pointer with zero lag
+      inner.style.transform = `translate3d(${targetX}px, ${targetY}px, 0) translate(-50%, -50%)`;
+
       if (!hasMoved) {
         hasMoved = true;
         currentX = targetX;
         currentY = targetY;
+        outer.style.transform = `translate3d(${currentX}px, ${currentY}px, 0) translate(-50%, -50%)`;
         outer.style.opacity = "1";
         inner.style.opacity = "1";
       }

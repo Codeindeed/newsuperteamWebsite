@@ -1,22 +1,12 @@
-import React, {
-  createContext,
-  ReactNode,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import Navigation from "../navigation/Index";
+import { getSectionTop, ScrollContext } from "./context";
 
-interface ScrollContextType {
-  containerRef: React.RefObject<HTMLDivElement> | null;
-}
-
-const ScrollContext = createContext<ScrollContextType>({ containerRef: null });
-
-export const useScrollContainer = () => useContext(ScrollContext);
+// Pages keep importing these from here. Anything rendered by Navigation
+// (the mobile menu, SiteLink) must import them from "./context" instead, or
+// the import graph turns into a cycle again.
+export { getSectionTop, scrollToSection, useScrollContainer } from "./context";
 
 interface SectionMetric {
   top: number;
@@ -40,31 +30,88 @@ const VerticalScrollContainer: React.FC<VerticalScrollContainerProps> = ({
   const sectionRefs = useRef<(HTMLElement | null)[]>([]);
   const contentRefs = useRef<(HTMLDivElement | null)[]>([]);
   const metricsRef = useRef<SectionMetric[]>([]);
+  const lastHandledPathRef = useRef<string | null>(null);
 
   const sections = React.Children.toArray(children);
   const sectionCount = sections.length;
 
+  // Hash handling: smooth scroll within the same page, instant jump on mount
+  // or cross-route navigation, with follow-up stabilization until user input.
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
-    const frameId = window.requestAnimationFrame(() => {
-      if (!location.hash) {
-        container.scrollTo({ top: 0, left: 0 });
+    if (!location.hash) {
+      container.scrollTo({ top: 0, left: 0 });
+      lastHandledPathRef.current = location.pathname;
+      return;
+    }
+
+    const id = location.hash.slice(1);
+    const withinPage = lastHandledPathRef.current === location.pathname;
+    const start = performance.now();
+    const inputEvents = ["wheel", "touchstart", "pointerdown"] as const;
+    let interrupted = false;
+    let frame = 0;
+    let scrolledTo: number | null = null;
+    let lastTop = container.scrollTop;
+    let stableSince = start;
+
+    const markInterrupted = () => {
+      interrupted = true;
+    };
+    inputEvents.forEach((type) =>
+      container.addEventListener(type, markInterrupted, { passive: true }),
+    );
+    window.addEventListener("keydown", markInterrupted);
+
+    const tick = () => {
+      const now = performance.now();
+      const target = getSectionTop(container, id);
+
+      if (scrolledTo === null) {
+        if (target === null) {
+          if (now - start < 3000) frame = window.requestAnimationFrame(tick);
+          return;
+        }
+        container.scrollTo({
+          top: target,
+          behavior: withinPage ? "smooth" : "instant",
+        });
+        scrolledTo = target;
+        lastHandledPathRef.current = location.pathname;
+        lastTop = container.scrollTop;
+        stableSince = now;
+        frame = window.requestAnimationFrame(tick);
         return;
       }
 
-      const target = document.getElementById(location.hash.slice(1));
-      if (target) {
-        try {
-          target.scrollIntoView({ behavior: "smooth", block: "start" });
-        } catch {
-          target.scrollIntoView();
-        }
-      }
-    });
+      if (interrupted) return;
 
-    return () => window.cancelAnimationFrame(frameId);
+      const currentTop = container.scrollTop;
+      if (currentTop !== lastTop) {
+        lastTop = currentTop;
+        stableSince = now;
+      }
+
+      const isStable = now - stableSince > 250;
+      if (isStable && target !== null && Math.abs(currentTop - target) > 1) {
+        container.scrollTo({ top: target, behavior: "instant" });
+        lastTop = target;
+        stableSince = now;
+      }
+      if (now - start < 3000) frame = window.requestAnimationFrame(tick);
+    };
+
+    frame = window.requestAnimationFrame(tick);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      inputEvents.forEach((type) =>
+        container.removeEventListener(type, markInterrupted),
+      );
+      window.removeEventListener("keydown", markInterrupted);
+    };
   }, [location.pathname, location.hash]);
 
   useEffect(() => {

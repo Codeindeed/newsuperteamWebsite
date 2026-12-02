@@ -3,6 +3,8 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import HomePage from "./pages/home/Index";
 
 const GalleryPage = lazy(() => import("./pages/gallery/Index"));
+const PartnersPage = lazy(() => import("./pages/partners/Index"));
+const NotFoundPage = lazy(() => import("./pages/not-found/Index"));
 const SplashCursor = lazy(() => import("./components/cursor/Index"));
 
 const PageLoader = () => (
@@ -40,25 +42,14 @@ function App() {
   return (
     <main className="bg-black">
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route
-            path="/gallery"
-            element={
-              <Suspense fallback={<PageLoader />}>
-                <GalleryPage />
-              </Suspense>
-            }
-          />
-          <Route
-            path="*"
-            element={
-              <div className="min-h-screen text-heading-2 text-center flex items-center justify-center text-white">
-                No Page Found
-              </div>
-            }
-          />
-        </Routes>
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/gallery" element={<GalleryPage />} />
+            <Route path="/partners" element={<PartnersPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Suspense>
       </BrowserRouter>
       {cursorReady && (
         <Suspense fallback={null}>
